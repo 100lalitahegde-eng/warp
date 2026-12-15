@@ -681,6 +681,24 @@ def test_scalar_condition_mutated_in_loop(test: unittest.TestCase, device):
 
 
 @wp.kernel
+def while_array_condition(x: wp.array[int], out: wp.array[int]):
+    while x:
+        out[0] = x[0]
+        break
+
+
+def test_while_array_condition(test: unittest.TestCase, device):
+    """Verify that a ``while`` loop runs only for a non-null array condition."""
+    x = wp.array([7], dtype=int, device=device)
+    out = wp.zeros(1, dtype=int, device=device)
+
+    wp.launch(while_array_condition, dim=1, inputs=[None, out], device=device)
+    np.testing.assert_array_equal(out.numpy(), [0])
+    wp.launch(while_array_condition, dim=1, inputs=[x, out], device=device)
+    np.testing.assert_array_equal(out.numpy(), [7])
+
+
+@wp.kernel
 def scalar_condition_mutated_in_while_kernel(
     x: wp.array[float], out: wp.array[float], flags: wp.array[int], initial: int, n: int
 ):
@@ -787,6 +805,8 @@ add_function_test(
     test_scalar_condition_mutated_in_while_grad,
     devices=devices,
 )
+
+add_function_test(TestConditional, "test_while_array_condition", test_while_array_condition, devices=devices)
 
 
 if __name__ == "__main__":

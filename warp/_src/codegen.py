@@ -3885,7 +3885,9 @@ class Adjoint:
         c = adj.eval(cond)
         c = adj.load(c)
 
-        adj.add_forward(f"if (({c.emit()}) == false) goto end_{cond_block.label};")
+        # Use the descriptor's truth test when the condition is an array.
+        exit_condition = f"!({c.emit()})" if is_array(c.type) else f"({c.emit()}) == false"
+        adj.add_forward(f"if ({exit_condition}) goto end_{cond_block.label};")
 
         # being block around loop
         adj.begin_block()
